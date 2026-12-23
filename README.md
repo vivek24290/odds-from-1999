@@ -14,7 +14,7 @@ The AI is [Relic-Y2K-20B-Chat](https://huggingface.co/GeneralReasoning/Relic-Y2K
 | `data/predictions.json` | The odds, range, quoted reason and real outcome for all 48 statements, plus 8 open questions |
 | `build/` | The script and page template that make `site/index.html` |
 
-The Kaggle notebook that collected the answers is saved here from Kaggle as `odds-from-1999.ipynb`.
+`odds-from-1999.ipynb` is the Kaggle notebook that collected the answers. Its last two steps build an earlier version of the game, so use `build/` for the current one.
 
 ## How it works
 
