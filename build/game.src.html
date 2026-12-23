@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odds from 1999</title>
+<meta name="description" content="Two things about the 21st century. Which one did an AI stuck in 1999 think was more likely?">
+<!-- Typeface: VT323 by Peter Hull, SIL Open Font License 1.1 -->
+<style>
+@font-face{font-family:"VT323";src:url(@@FONT@@) format("woff2");font-display:swap}
+:root{--k:#000;--w:#fff;--y:#ff0;--c:#0ff;--g:#0f0;--m:#f0f;--b:#00f;--fs:clamp(21px,5.1vw,29px)}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--k);color:var(--w);font:400 var(--fs)/1.1 "VT323",ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;border-radius:0}
+#screen{max-width:41rem;min-height:100dvh;margin:0 auto;padding:.5rem 1rem 0;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;gap:1ch;white-space:nowrap}
+main{flex:1;display:flex;flex-direction:column;padding:.7em 0 1em}
+h1,h2,p{margin:0;font-size:1em;font-weight:400;text-wrap:pretty;overflow-wrap:anywhere}
+h1:focus,h2:focus{outline:none}
+.mosaic{display:block;width:100%;height:auto;margin:.1em 0 .5em}
+h1.big,h2.big,.big{font-size:1.42em;line-height:1.02}
+.y{color:var(--y)}.c{color:var(--c)}.g{color:var(--g)}
+.gap{margin-top:.8em}.gap-s{margin-top:.35em}
+.strip{background:var(--b);padding:.08em .4em;display:flex;justify-content:space-between;margin-bottom:.6em}
+.strip span:last-child{color:var(--y)}
+
+/* the two choices */
+.pick{display:block;width:100%;flex:1;min-height:5.2em;text-align:left;background:var(--k);color:var(--w);border:4px solid var(--p);padding:.5em .6em;cursor:pointer;font-size:1.2em;line-height:1.05}
+.pick b{display:block;width:fit-content;background:var(--p);color:var(--k);font-weight:400;padding:0 .45em;margin-bottom:.3em}
+.pick+.pick{margin-top:.6rem}
+@media (hover:hover){.pick:hover{background:#222}}
+
+/* the answer */
+.say{padding:.1em .4em;color:var(--k);width:fit-content}
+.ok{background:var(--g)}.no{background:var(--m)}
+.res{border-left:.5em solid var(--p);padding-left:.6em;margin-top:.8em}
+.res .odds{display:flex;align-items:center;gap:.6ch;color:var(--p)}
+.res .odds span{font-size:1.9em;line-height:.85;min-width:3.2ch;font-variant-numeric:tabular-nums}
+.bar{flex:1;height:.95em;background:#333}.bar i{display:block;height:100%;background:var(--p)}
+.score{font-size:4em;line-height:.8;color:var(--y)}
+.tiles{display:flex;gap:4px;margin-top:.5em}.tiles i{flex:1;height:1.1em}
+.card+.card{margin-top:1em;padding-top:.9em;border-top:3px solid var(--b)}
+a{color:var(--c)}
+
+/* coloured remote-control keys */
+nav{display:flex;gap:.5rem;position:sticky;bottom:0;background:var(--k);padding:.5rem 0 max(.75rem,env(safe-area-inset-bottom))}
+nav:empty{display:none}
+nav button{flex:1;line-height:1;color:var(--k);border:0;padding:.5em .3em;min-height:48px;cursor:pointer}
+.kg{background:var(--g)}.ky{background:var(--y)}.kc{background:var(--c)}
+@media (hover:hover){nav button:hover{background:var(--w)}}
+:focus-visible{outline:3px solid var(--w);outline-offset:3px}
+@media (max-width:26rem){header .wide{display:none}}
+</style>
+</head>
+<body>
+<div id="screen">
+  <header><span>P199</span><span class="y">ODDS99</span><span><span class="wide">Fri </span>31 Dec 1999 <span class="y" id="clock">23:59/30</span></span></header>
+  <main id="main"></main>
+  <nav id="keys" aria-label="Controls"></nav>
+</div>
+<script>
+"use strict";
+const DATA = @@DATA@@;
+const ROUNDS = 10, GAP = 10;           // every pair is at least 10 points apart
+const $ = id => document.getElementById(id), main = $("main"), keys = $("keys");
+let deck = [], at = 0, log = [];
+
+// Everything is placed as text, so the model's words are never treated as code.
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v;
+    else if (k in n) n[k] = v; else n.setAttribute(k, v);
+  }
+  n.append(...kids.filter(k => k !== null && k !== undefined));
+  return n;
+}
+function show(nodes, buttons) {
+  main.replaceChildren(...nodes.filter(Boolean));
+  keys.replaceChildren(...buttons.map(([cls, text, fn]) => el("button", { class: cls, type: "button", onclick: fn }, text)));
+  scrollTo(0, 0);
+  const h = main.querySelector("h1,h2");
+  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function mosaic() {
+  const g = { 1: ["01100", "11100", "01100", "01100", "01100", "11110"], 9: ["11111", "11011", "11111", "00011", "00011", "11110"] };
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 460 122"); svg.setAttribute("class", "mosaic");
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "1999");
+  ["#ff0", "#0ff", "#0f0", "#f0f"].forEach((fill, d) => g[d ? 9 : 1].forEach((row, y) => [...row].forEach((on, x) => {
+    if (on !== "1") return;
+    const r = document.createElementNS(ns, "rect");
+    for (const [k, v] of Object.entries({ x: d * 118 + x * 21, y: y * 20 + 1, width: 20, height: 19, fill })) r.setAttribute(k, v);
+    svg.append(r);
+  })));
+  return svg;
+}
+
+function home() {
+  show([
+    el("h1", { class: "big" }, "Odds from"), mosaic(),
+    el("p", {}, "This AI's knowledge stops at the end of 1999. It thinks tonight is New Year's Eve."),
+    el("p", { class: "gap c" }, `We asked it about ${DATA.n} things that might happen in our century. It leaned the wrong way on ${DATA.wrong}.`),
+    el("p", { class: "gap big y" }, "Two events. Which did it think was more likely?"),
+  ], [["kg", "Play", start], ["ky", "How it works", about], ["kc", "Postcards", postcards]]);
+}
+
+// Ten pairs, no event used twice, and only a few of the events it was sure about.
+function deal() {
+  for (;;) {
+    let sure = 3; const pool = shuffle([...DATA.q]).filter(q => q.o < 60 || sure-- > 0), pairs = [];
+    while (pool.length > 1 && pairs.length < ROUNDS) {
+      const a = pool.pop(), i = pool.findIndex(b => Math.abs(a.o - b.o) >= GAP && !(a.o > 60 && b.o > 60));
+      if (i >= 0) pairs.push(shuffle([a, pool.splice(i, 1)[0]]));
+    }
+    if (pairs.length === ROUNDS) return shuffle(pairs);
+  }
+}
+function start() { deck = deal(); at = 0; log = []; ask(); }
+
+const TONE = ["var(--y)", "var(--c)"];
+const strip = () => el("div", { class: "strip" }, el("span", {}, `${at + 1} of ${ROUNDS}`), el("span", {}, `Score ${log.filter(r => r.ok).length}`));
+function ask() {
+  show([strip(),
+    el("h2", { class: "c" }, "Which did the 1999 AI think was more likely?"),
+    el("div", { class: "gap-s", style: "flex:1;display:flex;flex-direction:column" }, ...deck[at].map((q, i) =>
+      el("button", { class: "pick", type: "button", style: `--p:${TONE[i]}`, onclick: () => answer(i) }, el("b", {}, "AB"[i]), q.s))),
+  ], []);
+}
+
+function answer(i) {
+  const pair = deck[at], win = pair[0].o > pair[1].o ? 0 : 1, ok = i === win, last = at === ROUNDS - 1;
+  log.push({ pair, ok });
+  show([strip(),
+    el("h2", { class: `say big ${ok ? "ok" : "no"}` }, ok ? "Right" : `Wrong, it said ${"AB"[win]}`),
+    ...pair.map((q, k) => el("div", { class: "res", style: `--p:${TONE[k]}` },
+      el("p", {}, `${"AB"[k]}. ${q.s}`),
+      el("div", { class: "odds gap-s" }, el("span", {}, q.o + "%"), el("div", { class: "bar" }, el("i", { style: `width:${q.o}%` }))),
+      el("p", { class: "gap-s c" }, `\u201C${q.r}\u201D`),
+      q.note ? el("p", { class: "gap-s" }, q.note) : null,
+      el("p", { class: "gap-s g" }, `${q.h ? "It happened." : "It didn't happen."} ${q.w}`))),
+  ], [["kg", last ? "See your score" : "Next", () => { if (last) finish(); else { at++; ask(); } }]]);
+}
+
+// Embedded pages may be refused the modern clipboard, so fall back to the old way.
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch {}
+  const box = el("textarea", { value: text, style: "position:fixed;opacity:0" });
+  document.body.append(box); box.select();
+  const ok = document.execCommand("copy"); box.remove();
+  if (!ok) throw new Error("copy refused");
+}
+
+const miss = q => Math.abs(q.o / 100 - (q.h ? 1 : 0));
+function finish() {
+  const n = log.filter(r => r.ok).length, seen = log.flatMap(r => r.pair).sort((a, b) => miss(a) - miss(b)), best = seen[0], worst = seen[seen.length - 1];
+  const line = q => `${q.o}% for: ${q.s} ${q.h ? "It happened." : "It didn't happen."}`;
+  const share = async e => {
+    const btn = e.currentTarget;
+    const text = `I scored ${n}/${ROUNDS} at guessing what an AI stuck in 1999 thought of our century.\n${log.map(r => r.ok ? "🟩" : "🟪").join("")}\nIt gave ${worst.o}% to this: ${worst.s} ${worst.h ? "It happened." : "It didn't happen."}`;
+    try {
+      if (navigator.share && matchMedia("(pointer:coarse)").matches) await navigator.share({ text, url: DATA.url });
+      else { await copy(text + "\n" + DATA.url); btn.textContent = "Copied"; }
+    } catch (err) { if (err.name !== "AbortError") btn.textContent = "Couldn't copy"; }
+  };
+  show([
+    el("h2", { class: "c" }, "You read the 1999 AI's mind"),
+    el("p", { class: "gap-s" }, el("span", { class: "score" }, String(n)), ` times out of ${ROUNDS}`),
+    el("div", { class: "tiles", role: "img", "aria-label": log.map((r, i) => `${i + 1} ${r.ok ? "right" : "wrong"}`).join(", ") }, ...log.map(r => el("i", { class: r.ok ? "ok" : "no" }))),
+    el("p", { class: "gap y" }, "Its worst call this round"), el("p", {}, line(worst)),
+    el("p", { class: "gap y" }, "Its best call this round"), el("p", {}, line(best)),
+  ], [["kg", "Play again", start], ["ky", "Share", share], ["kc", "Postcards", postcards]]);
+}
+
+function postcards() {
+  show([
+    el("h2", { class: "big y" }, "Postcards from 1999"),
+    el("p", { class: "gap-s" }, "Open questions, and the first answer the AI gave to each."),
+    el("div", { class: "gap" }, ...DATA.cards.map(p => el("div", { class: "card" },
+      el("p", {}, p.q), el("p", { class: "c gap-s" }, `\u201C${p.a}\u201D`),
+      p.now ? el("p", { class: "g gap-s" }, "In fact: " + p.now) : null))),
+  ], [["kg", "Play", start], ["ky", "Home", home]]);
+}
+
+function about() {
+  const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text), p = (...k) => el("p", { class: "gap" }, ...k);
+  show([
+    el("h2", { class: "big y" }, "How it works"),
+    p("The AI is ", link("https://huggingface.co/GeneralReasoning/Relic-Y2K-20B-Chat", "Relic-Y2K-20B-Chat"), ", an open model by General Reasoning. Its makers pre-trained it only on text from before 2000. They warn that a little later knowledge may have slipped through."),
+    p("We asked for the odds of each statement 10 separate times. The game uses the middle answer, and quotes the reason from the reply closest to it. Long quotes are shortened with \u2026"),
+    p(`Its answers jump around. On ${DATA.wide} of the ${DATA.n} statements, its highest and lowest odds were at least 50 points apart. Treat the numbers as a mood, not a measurement.`),
+    p("The statements were picked by hand, knowing how things turned out, so this is a game and not a fair test of forecasting. Two were left out because the AI's reason argued against its own odds."),
+    p("Its words reflect the views of the 1990s. Not affiliated with General Reasoning. You can ", link("https://chaty2k.com", "talk to the AI yourself"), "."),
+  ], [["kg", "Play", start], ["ky", "Home", home]]);
+}
+
+// The clock reaches the last second of 1999 and stays there.
+let sec = 30;
+const timer = setInterval(() => { sec++; $("clock").textContent = "23:59/" + sec; if (sec >= 59) clearInterval(timer); }, 1000);
+home();
+</script>
+</body>
+</html>

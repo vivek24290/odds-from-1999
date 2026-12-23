@@ -1,0 +1,28 @@
+name: Update the live game
+
+# Any change to site/ on main is copied to the Hugging Face Space.
+# There is no stored password or token: Hugging Face trusts this workflow directly
+# (Space settings > Trusted Publishers).
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Hugging Face CLI
+        run: pip install --quiet "huggingface_hub>=1.19.0"
+      - name: Upload site/ to the Space
+        env:
+          HF_OIDC_RESOURCE: spaces/vivek24290/odds-from-1999
+        run: hf upload vivek24290/odds-from-1999 ./site . --repo-type space --commit-message "Update from GitHub ${GITHUB_SHA::7}"
